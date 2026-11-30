@@ -524,7 +524,9 @@ bool PubSubClient::loop() {
         } else {
             _buffer[0] = MQTTPINGREQ;
             _buffer[1] = 0;
-            if (!tryWrite(_buffer, 2)) return false;
+            if (!tryWrite(_buffer, 2)) {
+                return false;
+            }
             _lastInActivity = t;
             _pingOutstanding = true;
         }
@@ -603,7 +605,9 @@ bool PubSubClient::beginPublishImpl(bool progmem, const char* topic, size_t plen
     }
 
     // a previous PUBLISH that was not ended must be complete before a new one starts
-    if (_publishing && !endPublish()) return false;
+    if (_publishing && !endPublish()) {
+        return false;
+    }
 
     const size_t nextMsgLen = (qos > MQTT_QOS0) ? 2 : 0;  // add 2 bytes for nextMsgId if QoS > 0
     // check if the header, the topic (including 2 length bytes) and nextMsgId fit into the _buffer
@@ -619,7 +623,9 @@ bool PubSubClient::beginPublishImpl(bool progmem, const char* topic, size_t plen
         uint8_t hdrLen = buildHeader(header, topicLen + nextMsgLen + plength);
         if (hdrLen == 0) return false;  // exit here in case of header generation failure
         // as the header length is variable, it starts at MQTT_MAX_HEADER_SIZE - hdrLen (see buildHeader() documentation)
-        if (!tryWrite(_buffer + (MQTT_MAX_HEADER_SIZE - hdrLen), hdrLen + topicLen + nextMsgLen)) return false;
+        if (!tryWrite(_buffer + (MQTT_MAX_HEADER_SIZE - hdrLen), hdrLen + topicLen + nextMsgLen)) {
+            return false;
+        }
         // the payload (plength bytes) is now expected by write() then endPublish()
         _bufferWritePos = 0;
         _publishRemaining = plength;
@@ -630,7 +636,9 @@ bool PubSubClient::beginPublishImpl(bool progmem, const char* topic, size_t plen
 }
 
 bool PubSubClient::endPublish() {
-    if (!_publishing) return false;  // no PUBLISH started with beginPublish()
+    if (!_publishing) {  // no PUBLISH started with beginPublish()
+        return false;
+    }
     _publishing = false;
     if (connected()) {
         if (_bufferWritePos > 0) {
@@ -740,7 +748,9 @@ void PubSubClient::abortConnection() {
     _state = MQTT_CONNECTION_LOST;
     resetPublish();
     _pingOutstanding = false;
-    if (_client) _client->stop();
+    if (_client) {
+        _client->stop();
+    }
 }
 
 /**
@@ -852,7 +862,9 @@ size_t PubSubClient::writeNextMsgId(size_t pos) {
  */
 size_t PubSubClient::appendBuffer(uint8_t data) {
     // only the payload announced by beginPublish() can be written: an extra byte would be read by the broker as the next packet
-    if (!_publishing || (_publishRemaining == 0)) return 0;
+    if (!_publishing || (_publishRemaining == 0)) {
+        return 0;
+    }
     _publishRemaining--;
     _buffer[_bufferWritePos++] = data;
     if (_bufferWritePos >= _bufferSize) {
