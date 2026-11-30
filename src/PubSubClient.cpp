@@ -253,9 +253,9 @@ void PubSubClient::disconnect() {
     _state = MQTT_DISCONNECTED;
     resetPublish();
     if (_client && _buffer) {  // guard against null buffer if allocation failed at construction
-        _buffer[0] = MQTTDISCONNECT;
-        _buffer[1] = 0;
         if (_client->connected()) {
+            _buffer[0] = MQTTDISCONNECT;
+            _buffer[1] = 0;
             _client->write(_buffer, 2);
             _client->flush();
         }
