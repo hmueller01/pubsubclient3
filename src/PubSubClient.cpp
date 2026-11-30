@@ -146,6 +146,7 @@ bool PubSubClient::connect(const char* id, const char* user, const char* pass, c
 
         if (result == 1) {
             _nextMsgId = 1;  // init msgId (packet identifier)
+            resetPublish();  // a publish not ended on a previous connection must not continue on this one
 
 #if MQTT_VERSION == MQTT_VERSION_3_1
             const uint8_t protocol[9] = {0x00, 0x06, 'M', 'Q', 'I', 's', 'd', 'p', MQTT_VERSION};
@@ -250,6 +251,7 @@ bool PubSubClient::connected() {
 void PubSubClient::disconnect() {
     DEBUG_PSC_PRINTF("disconnect called\n");
     _state = MQTT_DISCONNECTED;
+    resetPublish();
     if (_client && _buffer) {  // guard against null buffer if allocation failed at construction
         _buffer[0] = MQTTDISCONNECT;
         _buffer[1] = 0;
@@ -736,11 +738,18 @@ bool PubSubClient::tryWrite(const uint8_t* buf, size_t size) {
 void PubSubClient::abortConnection() {
     DEBUG_PSC_PRINTF("incomplete write, closing the connection\n");
     _state = MQTT_CONNECTION_LOST;
+    resetPublish();
+    _pingOutstanding = false;
+    if (_client) _client->stop();
+}
+
+/**
+ * @brief  Forget the PUBLISH started with beginPublish() (if any) and its payload bytes not sent yet.
+ */
+void PubSubClient::resetPublish() {
     _bufferWritePos = 0;
     _publishRemaining = 0;
     _publishing = false;
-    _pingOutstanding = false;
-    if (_client) _client->stop();
 }
 
 /**

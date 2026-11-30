@@ -30,6 +30,7 @@ int test_publish_P_P();
 int test_publish_partial_write();
 int test_publish_stream_missing_bytes();
 int test_publish_stream_extra_bytes();
+int test_publish_stream_interrupted_by_reconnect();
 
 void callback(_UNUSED_ char* topic, _UNUSED_ uint8_t* payload, _UNUSED_ size_t plength) {
     // handle message arrived
@@ -601,6 +602,43 @@ int test_publish_stream_extra_bytes() {
     END_IT
 }
 
+int test_publish_stream_interrupted_by_reconnect() {
+    IT("does not continue a publish interrupted by a lost connection on the next connection");
+    ShimClient shimClient;
+    shimClient.setAllowConnect(true);
+
+    byte connack[] = {0x20, 0x02, 0x00, 0x00};
+    shimClient.respond(connack, 4);
+
+    PubSubClient client(server, 1883, callback, shimClient);
+    bool rc = client.connect("client_test1");
+    IS_TRUE(rc);
+
+    // a publish is started, then the connection is lost before endPublish()
+    rc = client.beginPublish("topic", 10, false);
+    IS_TRUE(rc);
+    size_t written = client.write((const uint8_t*)"12345", 5);
+    IS_EQUAL(written, (size_t)5);
+    shimClient.setConnected(false);
+    IS_FALSE(client.connected());
+
+    // reconnect
+    shimClient.respond(connack, 4);
+    rc = client.connect("client_test1");
+    IS_TRUE(rc);
+
+    // only the new PUBLISH is sent (none of the old payload bytes) and the connection stays open
+    byte publish[] = {0x30, 0x0e, 0x00, 0x05, 't', 'o', 'p', 'i', 'c', 'p', 'a', 'y', 'l', 'o', 'a', 'd'};
+    shimClient.expect(publish, sizeof(publish));
+    rc = client.publish("topic", "payload");
+    IS_TRUE(rc);
+    IS_TRUE(client.connected());
+
+    IS_FALSE(shimClient.error());
+
+    END_IT
+}
+
 int main() {
     SUITE("Publish");
     test_publish();
@@ -625,6 +663,7 @@ int main() {
     test_publish_partial_write();
     test_publish_stream_missing_bytes();
     test_publish_stream_extra_bytes();
+    test_publish_stream_interrupted_by_reconnect();
 
     FINISH
 }

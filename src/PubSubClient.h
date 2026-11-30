@@ -206,6 +206,7 @@ class PubSubClient : public Print {
     bool writeControlPacket(uint8_t header, size_t length);
     bool tryWrite(const uint8_t* buf, size_t size);
     void abortConnection();
+    void resetPublish();
     size_t writeBuffer(size_t pos, size_t size);
     size_t writeStringImpl(bool progmem, const char* string, size_t pos);
     size_t writeString(const char* string, size_t pos);
