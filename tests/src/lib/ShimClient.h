@@ -14,8 +14,7 @@ class ShimClient : public Client {
     bool _connected;
     bool expectAnything;
     bool _error;
-    bool _limitWrites;
-    size_t _writeLimit;
+    size_t _writeLimit;  // bytes the next writes still accept, SIZE_MAX: no limit
     uint16_t _received;
     IPAddress _expectedIP;
     uint16_t _expectedPort;
