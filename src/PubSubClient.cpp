@@ -761,7 +761,7 @@ void PubSubClient::resetPublish() {
  */
 size_t PubSubClient::writeBuffer(size_t pos, size_t size) {
     size_t rc = 0;
-    if (_client && (size > 0) && (pos + size <= _bufferSize)) {
+    if ((size > 0) && (pos + size <= _bufferSize)) {
 #ifdef MQTT_MAX_TRANSFER_SIZE
         uint8_t* writeBuf = _buffer + pos;
         size_t bytesRemaining = size;
