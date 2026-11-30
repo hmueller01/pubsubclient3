@@ -765,15 +765,15 @@ size_t PubSubClient::writeBuffer(size_t pos, size_t size) {
 #ifdef MQTT_MAX_TRANSFER_SIZE
         uint8_t* writeBuf = _buffer + pos;
         size_t bytesRemaining = size;
-        bool result = true;
-        while ((bytesRemaining > 0) && result) {
+        bool writeResult = true;
+        while ((bytesRemaining > 0) && writeResult) {
             size_t bytesToWrite = (bytesRemaining > MQTT_MAX_TRANSFER_SIZE) ? MQTT_MAX_TRANSFER_SIZE : bytesRemaining;
-            result = tryWrite(writeBuf, bytesToWrite);
+            writeResult = tryWrite(writeBuf, bytesToWrite);
             bytesRemaining -= bytesToWrite;
             writeBuf += bytesToWrite;
             yield();
         }
-        rc = result ? size : 0;  // if result is false indicate a write error
+        rc = writeResult ? size : 0;  // if writeResult is false indicate a write error
 #else
         rc = tryWrite(_buffer + pos, size) ? size : 0;  // 0 indicates a write error
 #endif
