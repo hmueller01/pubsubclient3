@@ -27,6 +27,9 @@ int test_publish_FlashStringHelper();
 int test_publish_FlashStringHelper2();
 int test_publish_P_FlashStringHelper();
 int test_publish_P_P();
+int test_publish_partial_write();
+int test_publish_stream_missing_bytes();
+int test_publish_stream_extra_bytes();
 
 void callback(_UNUSED_ char* topic, _UNUSED_ uint8_t* payload, _UNUSED_ size_t plength) {
     // handle message arrived
@@ -516,6 +519,88 @@ int test_publish_P_qos2() {
     END_IT
 }
 
+int test_publish_partial_write() {
+    IT("closes the connection when a publish is only partly written");
+    ShimClient shimClient;
+    shimClient.setAllowConnect(true);
+
+    byte connack[] = {0x20, 0x02, 0x00, 0x00};
+    shimClient.respond(connack, 4);
+
+    PubSubClient client(server, 1883, callback, shimClient);
+    bool rc = client.connect("client_test1");
+    IS_TRUE(rc);
+
+    // the header and topic (9 bytes) are written, the payload only partly (3 of 7 bytes)
+    shimClient.setWriteLimit(12);
+    rc = client.publish("topic", "payload");
+    IS_FALSE(rc);
+    IS_FALSE(client.connected());
+    IS_FALSE(shimClient.connected());
+    IS_TRUE(client.state() == MQTT_CONNECTION_LOST);
+
+    // nothing more is written to the broken stream
+    uint16_t received = shimClient.received();
+    rc = client.publish("topic", "payload");
+    IS_FALSE(rc);
+    IS_EQUAL(shimClient.received(), received);
+
+    END_IT
+}
+
+int test_publish_stream_missing_bytes() {
+    IT("closes the connection when fewer payload bytes are written than announced by beginPublish");
+    ShimClient shimClient;
+    shimClient.setAllowConnect(true);
+
+    byte connack[] = {0x20, 0x02, 0x00, 0x00};
+    shimClient.respond(connack, 4);
+
+    PubSubClient client(server, 1883, callback, shimClient);
+    bool rc = client.connect("client_test1");
+    IS_TRUE(rc);
+
+    rc = client.beginPublish("topic", 10, false);
+    IS_TRUE(rc);
+    size_t written = client.write((const uint8_t*)"12345", 5);
+    IS_EQUAL(written, (size_t)5);
+    rc = client.endPublish();
+    IS_FALSE(rc);
+    IS_FALSE(client.connected());
+    IS_FALSE(shimClient.connected());
+    IS_TRUE(client.state() == MQTT_CONNECTION_LOST);
+
+    END_IT
+}
+
+int test_publish_stream_extra_bytes() {
+    IT("refuses payload bytes beyond the length announced by beginPublish");
+    ShimClient shimClient;
+    shimClient.setAllowConnect(true);
+
+    byte connack[] = {0x20, 0x02, 0x00, 0x00};
+    shimClient.respond(connack, 4);
+
+    PubSubClient client(server, 1883, callback, shimClient);
+    bool rc = client.connect("client_test1");
+    IS_TRUE(rc);
+
+    byte publish[] = {0x30, 0x0c, 0x00, 0x05, 't', 'o', 'p', 'i', 'c', '1', '2', '3', '4', '5'};
+    shimClient.expect(publish, sizeof(publish));
+
+    rc = client.beginPublish("topic", 5, false);
+    IS_TRUE(rc);
+    size_t written = client.write((const uint8_t*)"1234567890", 10);
+    IS_EQUAL(written, (size_t)5);
+    rc = client.endPublish();
+    IS_TRUE(rc);
+    IS_TRUE(client.connected());
+
+    IS_FALSE(shimClient.error());
+
+    END_IT
+}
+
 int main() {
     SUITE("Publish");
     test_publish();
@@ -537,6 +622,9 @@ int main() {
     test_publish_FlashStringHelper2();
     test_publish_P_FlashStringHelper();
     test_publish_P_P();
+    test_publish_partial_write();
+    test_publish_stream_missing_bytes();
+    test_publish_stream_extra_bytes();
 
     FINISH
 }

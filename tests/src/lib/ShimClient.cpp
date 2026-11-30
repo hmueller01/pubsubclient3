@@ -19,6 +19,8 @@ ShimClient::ShimClient() {
     this->_allowConnect = true;
     this->_connected = false;
     this->_error = false;
+    this->_limitWrites = false;
+    this->_writeLimit = 0;
     this->expectAnything = true;
     this->_received = 0;
     this->_expectedPort = 0;
@@ -57,6 +59,10 @@ int ShimClient::connect(const char *host, uint16_t port) {
     return this->_connected;
 }
 size_t ShimClient::write(uint8_t b) {
+    if (this->_limitWrites) {
+        if (this->_writeLimit == 0) return 0;
+        this->_writeLimit--;
+    }
     this->_received += 1;
     TRACE(std::hex << (unsigned int)b);
     if (!this->expectAnything) {
@@ -74,6 +80,10 @@ size_t ShimClient::write(uint8_t b) {
     return 1;
 }
 size_t ShimClient::write(const uint8_t *buf, size_t size) {
+    if (this->_limitWrites) {
+        if (size > this->_writeLimit) size = this->_writeLimit;
+        this->_writeLimit -= size;
+    }
     this->_received += size;
     TRACE("[" << std::dec << (unsigned int)(size) << "] ");
     uint16_t i = 0;
@@ -139,6 +149,11 @@ ShimClient *ShimClient::expect(uint8_t *buf, size_t size) {
 void ShimClient::setConnected(bool b) {
     this->_connected = b;
 }
+void ShimClient::setWriteLimit(size_t limit) {
+    this->_limitWrites = true;
+    this->_writeLimit = limit;
+}
+
 void ShimClient::setAllowConnect(bool b) {
     this->_allowConnect = b;
 }
