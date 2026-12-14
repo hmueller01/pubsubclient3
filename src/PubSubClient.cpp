@@ -540,7 +540,6 @@ bool PubSubClient::loop() {
             if (!tryWrite(_buffer, 2)) {
                 return false;
             }
-            _lastInActivity = t;
             _pingOutstanding = true;
         }
     }
