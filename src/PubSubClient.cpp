@@ -464,7 +464,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                 ERROR_PSC_PRINTF_P("handlePacket(): Received PUBACK packet with length %zu, expected at least 4 bytes\n", length);
                 return false;
             }
-            // No futher action here, as resending is not supported.
+            // No further action here, as resending is not supported.
             break;
         case MQTTPUBREC:
             // MQTT Publish Received (QoS 2 publisher handshake, part 1): broker acknowledges our QoS 2 PUBLISH.
@@ -497,7 +497,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                 ERROR_PSC_PRINTF_P("handlePacket(): Received PUBCOMP packet with length %zu, expected at least 4 bytes\n", length);
                 return false;
             }
-            // No futher action here, as resending is not supported.
+            // No further action here, as resending is not supported.
             break;
         case MQTTPINGREQ:
             // MQTT Ping Request: See section 3.12 MQTT v3.1.1 protocol specification
