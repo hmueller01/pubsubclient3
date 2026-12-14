@@ -435,7 +435,8 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                 memmove(topic, topic + 1, topicLen);  // move topic inside buffer 1 byte to front to get space for null termination
                 topic[topicLen] = '\0';               // end the topic as a 'C' string with null termination
 
-                if (MQTT_HDR_GET_QOS(_buffer[0]) == MQTT_QOS0) {
+                const uint8_t publishQos = MQTT_HDR_GET_QOS(_buffer[0]);  // save QoS before _buffer[0] is overwritten
+                if (publishQos == MQTT_QOS0) {
                     // No msgId for QOS == 0
                     callback(topic, payload, payloadLen);
                 } else {
@@ -444,7 +445,6 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                         DEBUG_PSC_PRINTF("handlePacket(): Missing msgId in QoS 1/2 message\n");
                         return false;
                     }
-                    const uint8_t publishQos = MQTT_HDR_GET_QOS(_buffer[0]);  // save QoS before _buffer[0] is overwritten
                     const uint16_t msgId = (_buffer[payloadOffset] << 8) + _buffer[payloadOffset + 1];
                     callback(topic, payload + 2, payloadLen - 2);  // remove the msgId from the callback payload
 
