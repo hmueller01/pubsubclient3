@@ -517,7 +517,6 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
 bool PubSubClient::loop() {
     if (!connected()) return false;
 
-    bool ret = true;
     const unsigned long t = millis();
     if (_keepAliveMillis && ((t - _lastInActivity > _keepAliveMillis) || (t - _lastOutActivity > _keepAliveMillis))) {
         if (_pingOutstanding) {
@@ -549,17 +548,17 @@ bool PubSubClient::loop() {
         size_t len = readPacket(&hdrLen);
         if (len > 0) {
             _lastInActivity = t;
-            ret = handlePacket(hdrLen, len);
-            if (!ret) {
+            if (!handlePacket(hdrLen, len)) {
                 _state = MQTT_DISCONNECTED;
                 _client->stop();
+                return false;
             }
         } else if (!connected()) {
             // readPacket has closed the connection
             return false;
         }
     }
-    return ret;
+    return true;
 }
 
 bool PubSubClient::publish(const char* topic, const uint8_t* payload, size_t plength, uint8_t qos, bool retained) {
