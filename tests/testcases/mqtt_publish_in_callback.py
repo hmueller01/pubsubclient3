@@ -28,7 +28,9 @@ class mqtt_publish_in_callback(unittest.TestCase):
             time.sleep(0.5)
             i -= 1
         self.assertTrue(i > 0, "message receive timed-out")
-        self.assertEqual(len(self.message_queue), 1, "unexpected number of messages received")
+        self.assertEqual(
+            len(self.message_queue), 1, "unexpected number of messages received"
+        )
         msg = self.message_queue.pop(0)
         self.assertEqual(msg.mid, 0, "message id not 0")
         self.assertEqual(msg.topic, "outTopic", "message topic incorrect")
@@ -48,7 +50,9 @@ class mqtt_publish_in_callback(unittest.TestCase):
             i -= 1
 
         self.assertTrue(i > 0, "message receive timed-out")
-        self.assertEqual(len(self.message_queue), 1, "unexpected number of messages received")
+        self.assertEqual(
+            len(self.message_queue), 1, "unexpected number of messages received"
+        )
         msg = self.message_queue.pop(0)
         self.assertEqual(msg.mid, 0, "message id not 0")
         self.assertEqual(msg.topic, "outTopic", "message topic incorrect")
