@@ -12,7 +12,6 @@ from testcases import settings
 
 
 class Workspace(object):
-
     def __init__(self):
         self.root_dir = os.getcwd()
         self.build_dir = os.path.join(self.root_dir, "tmpbin")
@@ -24,7 +23,7 @@ class Workspace(object):
         if not os.path.isdir("../src"):
             raise Exception("Cannot find PubSubClient library")
         try:
-            return __import__('ino')
+            return __import__("ino")
         except ImportError:
             raise Exception("ino tool not installed")
 
@@ -64,9 +63,15 @@ class Sketch(object):
         self.w = wksp
         self.filename = fn
         self.basename = os.path.basename(self.filename)
-        self.build_log = os.path.join(self.w.log_dir, "%s.log" % (os.path.basename(self.filename),))
-        self.build_err_log = os.path.join(self.w.log_dir, "%s.err.log" % (os.path.basename(self.filename),))
-        self.build_upload_log = os.path.join(self.w.log_dir, "%s.upload.log" % (os.path.basename(self.filename),))
+        self.build_log = os.path.join(
+            self.w.log_dir, "%s.log" % (os.path.basename(self.filename),)
+        )
+        self.build_err_log = os.path.join(
+            self.w.log_dir, "%s.err.log" % (os.path.basename(self.filename),)
+        )
+        self.build_upload_log = os.path.join(
+            self.w.log_dir, "%s.upload.log" % (os.path.basename(self.filename),)
+        )
 
     def build(self):
         sys.stdout.write(" Build:   ")
@@ -79,9 +84,14 @@ class Sketch(object):
         fout = open(os.path.join(self.w.build_dir, "src", "sketch.ino"), "w")
         for l in lines:
             if re.match(r"^byte server\[\] = {", l):
-                fout.write("byte server[] = { %s };\n" % (settings.server_ip.replace(".", ", "),))
+                fout.write(
+                    "byte server[] = { %s };\n"
+                    % (settings.server_ip.replace(".", ", "),)
+                )
             elif re.match(r"^byte ip\[\] = {", l):
-                fout.write("byte ip[] = { %s };\n" % (settings.arduino_ip.replace(".", ", "),))
+                fout.write(
+                    "byte ip[] = { %s };\n" % (settings.arduino_ip.replace(".", ", "),)
+                )
             else:
                 fout.write(l)
         fout.flush()
@@ -147,7 +157,11 @@ class Sketch(object):
             sys.stdout.flush()
             for t in tests:
                 t.run(result)
-                print(str(result.testsRun - len(result.failures) - len(result.errors)) + "/" + str(result.testsRun))
+                print(
+                    str(result.testsRun - len(result.failures) - len(result.errors))
+                    + "/"
+                    + str(result.testsRun)
+                )
                 if not result.wasSuccessful():
                     if len(result.failures) > 0:
                         for f in result.failures:
@@ -161,7 +175,7 @@ class Sketch(object):
         c.tearDownClass()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     run_tests = True
 
     w = Workspace()

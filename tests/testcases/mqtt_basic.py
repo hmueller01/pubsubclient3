@@ -7,6 +7,7 @@ import paho.mqtt.client as mqttclinet
 class mqtt_basic(unittest.TestCase):
     def on_message(self, client, userdata, message: mqttclinet.MQTTMessage):
         self.message_queue.append(message)
+
     message_queue = []
 
     @classmethod
@@ -27,7 +28,9 @@ class mqtt_basic(unittest.TestCase):
             time.sleep(0.5)
             i -= 1
         self.assertTrue(i > 0, "message receive timed-out")
-        self.assertEqual(len(self.message_queue), 1, "unexpected number of messages received")
+        self.assertEqual(
+            len(self.message_queue), 1, "unexpected number of messages received"
+        )
         msg = self.message_queue[0]
         self.assertEqual(msg.mid, 0, "message id not 0")
         self.assertEqual(msg.topic, "outTopic", "message topic incorrect")
