@@ -6,3 +6,7 @@ AllowShortFunctionsOnASingleLine: Empty
 AlignConsecutiveMacros: Consecutive
 SkipMacroDefinitionBody: true
 LineEnding: LF
+BreakBeforeBraces: Attach
+PointerAlignment: Right
+InsertBraces: true
+
