@@ -205,7 +205,7 @@ bool PubSubClient::connect(const char* id, const char* user, const char* pass, c
                 PUBSUB_WAIT_YIELD();
                 unsigned long t = millis();
                 if (t - _lastInActivity >= _socketTimeoutMillis) {
-                    DEBUG_PSC_PRINTF("connect aborting due to timeout\n");
+                    DEBUG_PSC_PRINTF("%s: aborting due to timeout\n", __func__);
                     _state = MQTT_CONNECTION_TIMEOUT;
                     _client->stop();
                     return false;
@@ -223,7 +223,7 @@ bool PubSubClient::connect(const char* id, const char* user, const char* pass, c
                     _state = _buffer[3];
                 }
             }
-            DEBUG_PSC_PRINTF("connect aborting due to protocol error\n");
+            DEBUG_PSC_PRINTF("%s: aborting due to protocol error\n", __func__);
             _client->stop();
         } else {
             _state = MQTT_CONNECT_FAILED;
@@ -240,7 +240,7 @@ bool PubSubClient::connected() {
     if (_client->connected()) {
         return (_state == MQTT_CONNECTED);
     } else if (_state == MQTT_CONNECTED) {
-        DEBUG_PSC_PRINTF("lost connection (client may have more details)\n");
+        DEBUG_PSC_PRINTF("%s: lost connection (client may have more details)\n", __func__);
         _state = MQTT_CONNECTION_LOST;
         _client->stop();
         _pingOutstanding = false;
@@ -249,7 +249,7 @@ bool PubSubClient::connected() {
 }
 
 void PubSubClient::disconnect() {
-    DEBUG_PSC_PRINTF("disconnect called\n");
+    DEBUG_PSC_PRINTF("%s: called\n", __func__);
     _state = MQTT_DISCONNECTED;
     resetPublish();
     if (_client && _buffer) {  // guard against null buffer if allocation failed at construction
@@ -329,7 +329,7 @@ size_t PubSubClient::readPacket(uint8_t* hdrLen) {
     do {
         if (len == MQTT_MAX_HEADER_SIZE) {
             // Invalid remaining length encoding - kill the connection
-            DEBUG_PSC_PRINTF("readPacket detected packet of invalid length\n");
+            DEBUG_PSC_PRINTF("%s: detected packet of invalid length\n", __func__);
             _state = MQTT_DISCONNECTED;
             _client->stop();
             return 0;
@@ -344,7 +344,7 @@ size_t PubSubClient::readPacket(uint8_t* hdrLen) {
     } while ((digit & 0x80) != 0);  // do while 8th continuation bit is set
     *hdrLen = static_cast<uint8_t>(len - 1);
 
-    DEBUG_PSC_PRINTF("readPacket received packet of length %zu (isPublish = %u)\n", length, isPublish);
+    DEBUG_PSC_PRINTF("%s: received packet of length %zu (isPublish = %u)\n", __func__, length, isPublish);
 
     if (isPublish) {
         // Read in topic length (2 bytes) to calculate bytes to skip over for stream writing
@@ -379,7 +379,7 @@ size_t PubSubClient::readPacket(uint8_t* hdrLen) {
     }
 
     if (!_stream && (idx > _bufferSize)) {
-        DEBUG_PSC_PRINTF("readPacket ignoring packet of size %zu exceeding buffer of size %zu\n", length, _bufferSize);
+        DEBUG_PSC_PRINTF("%s: ignoring packet of size %zu exceeding buffer of size %zu\n", __func__, length, _bufferSize);
         len = 0;  // This will cause the packet to be ignored.
     }
     return len;
@@ -394,10 +394,10 @@ size_t PubSubClient::readPacket(uint8_t* hdrLen) {
  */
 bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
     uint8_t type = _buffer[0] & 0xF0;
-    DEBUG_PSC_PRINTF("handlePacket(): received message of type %u\n", type);
+    DEBUG_PSC_PRINTF("%s: received message of type %u\n", __func__, type);
     if (length > _bufferSize) {
         // This should never happen as readPacket() prevents buffer overflow, but we check again here to be sure and prevent any buffer overflows.
-        DEBUG_PSC_PRINTF("handlePacket(): packet length %zu exceeds buffer size %zu\n", length, _bufferSize);
+        DEBUG_PSC_PRINTF("%s: packet length %zu exceeds buffer size %zu\n", __func__, length, _bufferSize);
         return false;
     }
     switch (type) {
@@ -414,7 +414,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                 // To get a null terminated 'C' topic string we move the topic 1 byte to the front (overwriting the LSB of the topic lenght)
                 // Guard 1: ensure topic length bytes are readable
                 if (length < hdrLen + 3ul) {
-                    DEBUG_PSC_PRINTF("handlePacket(): Packet too short to contain topic length field\n");
+                    DEBUG_PSC_PRINTF("%s: Packet too short to contain topic length field\n", __func__);
                     return false;
                 }
                 const uint16_t topicLen = (_buffer[hdrLen + 1] << 8) + _buffer[hdrLen + 2];  // topic length in bytes
@@ -429,7 +429,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
 
                 // Guard 2: ensure topic fits in buffer
                 if (length < payloadOffset) {
-                    ERROR_PSC_PRINTF_P("handlePacket(): Suspicious topicLen (%u) points outside of received buffer length (%zu)\n", topicLen, length);
+                    ERROR_PSC_PRINTF_P("%s: Suspicious topicLen (%u) points outside of received buffer length (%zu)\n", __func__, topicLen, length);
                     return false;
                 }
                 memmove(topic, topic + 1, topicLen);  // move topic inside buffer 1 byte to front to get space for null termination
@@ -441,7 +441,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                 } else {
                     // For QOS 1 and 2 we have a msgId (packet identifier) after the topic at the current payloadOffset
                     if (payloadLen < 2) {  // payload must be >= 2, as we have the msgId before the actual payload
-                        DEBUG_PSC_PRINTF("handlePacket(): Missing msgId in QoS 1/2 message\n");
+                        DEBUG_PSC_PRINTF("%s: Missing msgId in QoS 1/2 message\n", __func__);
                         return false;
                     }
                     const uint8_t publishQos = MQTT_HDR_GET_QOS(_buffer[0]);  // save QoS before _buffer[0] is overwritten
@@ -461,7 +461,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
         case MQTTPUBACK:
             // MQTT Publish Acknowledgment (QoS 1 publish received): See section 3.4 MQTT v3.1.1 protocol specification
             if (length < 4) {
-                ERROR_PSC_PRINTF_P("handlePacket(): Received PUBACK packet with length %zu, expected at least 4 bytes\n", length);
+                ERROR_PSC_PRINTF_P("%s: Received PUBACK packet with length %zu, expected at least 4 bytes\n", __func__, length);
                 return false;
             }
             // No further action here, as resending is not supported.
@@ -470,7 +470,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
             // MQTT Publish Received (QoS 2 publisher handshake, part 1): broker acknowledges our QoS 2 PUBLISH.
             // See section 3.5 MQTT v3.1.1 protocol specification.
             if (length < 4) {
-                ERROR_PSC_PRINTF_P("handlePacket(): Received PUBREC packet with length %zu, expected at least 4 bytes\n", length);
+                ERROR_PSC_PRINTF_P("%s: Received PUBREC packet with length %zu, expected at least 4 bytes\n", __func__, length);
                 return false;
             }
             // MQTT Publish Release (QoS 2 publisher handshake, part 2): See section 3.6 MQTT v3.1.1 protocol specification
@@ -482,7 +482,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
             // MQTT Publish Release (QoS 2 subscriber handshake, part 2): broker releases the message to us.
             // See section 3.6 MQTT v3.1.1 protocol specification.
             if (length < 4) {
-                ERROR_PSC_PRINTF_P("handlePacket(): Received PUBREL packet with length %zu, expected at least 4 bytes\n", length);
+                ERROR_PSC_PRINTF_P("%s: Received PUBREL packet with length %zu, expected at least 4 bytes\n", __func__, length);
                 return false;
             }
             // MQTT Publish Complete (QoS 2 subscriber handshake, part 3): See section 3.7 MQTT v3.1.1 protocol specification
@@ -494,7 +494,7 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
             // MQTT Publish Complete (QoS 2 publisher handshake, part 3): broker confirms delivery of our QoS 2 PUBLISH.
             // See section 3.7 MQTT v3.1.1 protocol specification.
             if (length < 4) {
-                ERROR_PSC_PRINTF_P("handlePacket(): Received PUBCOMP packet with length %zu, expected at least 4 bytes\n", length);
+                ERROR_PSC_PRINTF_P("%s: Received PUBCOMP packet with length %zu, expected at least 4 bytes\n", __func__, length);
                 return false;
             }
             // No further action here, as resending is not supported.
@@ -521,7 +521,7 @@ bool PubSubClient::loop() {
     const unsigned long t = millis();
     if (_keepAliveMillis && ((t - _lastInActivity > _keepAliveMillis) || (t - _lastOutActivity > _keepAliveMillis))) {
         if (_pingOutstanding) {
-            DEBUG_PSC_PRINTF("loop aborting due to timeout\n");
+            DEBUG_PSC_PRINTF("%s: aborting due to timeout\n", __func__);
             _state = MQTT_CONNECTION_TIMEOUT;
             _client->stop();
             _pingOutstanding = false;
@@ -613,7 +613,7 @@ bool PubSubClient::beginPublishImpl(bool progmem, const char* topic, size_t plen
     if (topicLen == 0) return false;  // empty topic is not allowed
 
     if (qos > MQTT_QOS2) {  // only valid QoS supported
-        ERROR_PSC_PRINTF_P("beginPublish() called with invalid QoS %u\n", qos);
+        ERROR_PSC_PRINTF_P("%s called with invalid QoS %u\n", __func__, qos);
         return false;
     }
 
@@ -660,7 +660,7 @@ bool PubSubClient::endPublish() {
         }
         if (_publishRemaining != 0) {
             // fewer bytes than announced in the header: the broker would read the next packet as the end of this one
-            ERROR_PSC_PRINTF_P("endPublish(): %zu payload bytes missing, closing the connection\n", _publishRemaining);
+            ERROR_PSC_PRINTF_P("%s: %zu payload bytes missing, closing the connection\n", __func__, _publishRemaining);
             abortConnection();
             return false;
         }
@@ -693,7 +693,7 @@ uint8_t PubSubClient::buildHeader(uint8_t header, size_t length) {
     } while ((len > 0) && (hdrLen < MQTT_MAX_HEADER_SIZE - 1));
 
     if (len > 0) {
-        ERROR_PSC_PRINTF_P("buildHeader: header=0x%02X, length too big %zu, left %zu\n", header, length, len);
+        ERROR_PSC_PRINTF_P("%s: header=0x%02X, length too big %zu, left %zu\n", __func__, header, length, len);
         return 0;
     }
 
@@ -757,7 +757,7 @@ bool PubSubClient::tryWrite(const uint8_t* buf, size_t size) {
  * that packet: a DISCONNECT would be read as part of it.
  */
 void PubSubClient::abortConnection() {
-    DEBUG_PSC_PRINTF("incomplete write, closing the connection\n");
+    DEBUG_PSC_PRINTF("%s: incomplete write, closing the connection\n", __func__);
     _state = MQTT_CONNECTION_LOST;
     resetPublish();
     _pingOutstanding = false;
@@ -830,7 +830,7 @@ size_t PubSubClient::writeStringImpl(bool progmem, const char* string, size_t po
         }
         pos += sLen;
     } else {
-        ERROR_PSC_PRINTF_P("writeStringImpl(): string (%zu) does not fit into buf (%zu)\n", pos + 2 + sLen, _bufferSize);
+        ERROR_PSC_PRINTF_P("%s: string (%zu) does not fit into buf (%zu)\n", __func__, pos + 2 + sLen, _bufferSize);
     }
     return pos;
 }
@@ -862,7 +862,7 @@ size_t PubSubClient::writeNextMsgId(size_t pos) {
         _buffer[pos++] = static_cast<uint8_t>(_nextMsgId >> 8);
         _buffer[pos++] = static_cast<uint8_t>(_nextMsgId & 0xFF);
     } else {
-        ERROR_PSC_PRINTF_P("writeNextMsgId(): buffer overrun (%zu) \n", pos + 2);
+        ERROR_PSC_PRINTF_P("%s: buffer overrun (%zu)\n", __func__, pos + 2);
     }
     return pos;
 }
