@@ -435,7 +435,8 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                 memmove(topic, topic + 1, topicLen);  // move topic inside buffer 1 byte to front to get space for null termination
                 topic[topicLen] = '\0';               // end the topic as a 'C' string with null termination
 
-                if (MQTT_HDR_GET_QOS(_buffer[0]) == MQTT_QOS0) {
+                const uint8_t publishQos = MQTT_HDR_GET_QOS(_buffer[0]);  // save QoS before _buffer[0] is overwritten
+                if (publishQos == MQTT_QOS0) {
                     // No msgId for QOS == 0
                     callback(topic, payload, payloadLen);
                 } else {
@@ -444,7 +445,6 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                         DEBUG_PSC_PRINTF("handlePacket(): Missing msgId in QoS 1/2 message\n");
                         return false;
                     }
-                    const uint8_t publishQos = MQTT_HDR_GET_QOS(_buffer[0]);  // save QoS before _buffer[0] is overwritten
                     const uint16_t msgId = (_buffer[payloadOffset] << 8) + _buffer[payloadOffset + 1];
                     callback(topic, payload + 2, payloadLen - 2);  // remove the msgId from the callback payload
 
@@ -517,7 +517,6 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
 bool PubSubClient::loop() {
     if (!connected()) return false;
 
-    bool ret = true;
     const unsigned long t = millis();
     if (_keepAliveMillis && ((t - _lastInActivity > _keepAliveMillis) || (t - _lastOutActivity > _keepAliveMillis))) {
         if (_pingOutstanding) {
@@ -549,17 +548,17 @@ bool PubSubClient::loop() {
         size_t len = readPacket(&hdrLen);
         if (len > 0) {
             _lastInActivity = t;
-            ret = handlePacket(hdrLen, len);
-            if (!ret) {
+            if (!handlePacket(hdrLen, len)) {
                 _state = MQTT_DISCONNECTED;
                 _client->stop();
+                return false;
             }
         } else if (!connected()) {
             // readPacket has closed the connection
             return false;
         }
     }
-    return ret;
+    return true;
 }
 
 bool PubSubClient::publish(const char* topic, const uint8_t* payload, size_t plength, uint8_t qos, bool retained) {
@@ -726,7 +725,7 @@ size_t PubSubClient::write_P(const uint8_t* buf, size_t size) {
  *
  * @param  header Header byte, e.g. MQTTCONNECT, MQTTPUBLISH, MQTTSUBSCRIBE, MQTTUNSUBSCRIBE.
  * @param  length Length of _buffer to write.
- * @return True if successfully sent, otherwise false if build header failed or buffer could not be written.
+ * @return True if successfully applied to buffer, otherwise false if build header failed or buffer could not be written.
  */
 bool PubSubClient::writeControlPacket(uint8_t header, size_t length) {
     uint8_t hdrLen = buildHeader(header, length);
