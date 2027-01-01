@@ -286,7 +286,7 @@ bool PubSubClient::readByte(uint8_t* result) {
     if (rc < 0) {
         return false;
     }
-    *result = (uint8_t)rc;
+    *result = static_cast<uint8_t>(rc);
     return true;
 }
 
@@ -342,7 +342,7 @@ size_t PubSubClient::readPacket(uint8_t* hdrLen) {
         length += (digit & 0x7F) * multiplier;  // length is coded in the lower 7 bits
         multiplier <<= 7;                       // multiplier *= 128
     } while ((digit & 0x80) != 0);  // do while 8th continuation bit is set
-    *hdrLen = (uint8_t)(len - 1);
+    *hdrLen = static_cast<uint8_t>(len - 1);
 
     DEBUG_PSC_PRINTF("readPacket received packet of length %zu (isPublish = %u)\n", length, isPublish);
 
@@ -452,8 +452,8 @@ bool PubSubClient::handlePacket(uint8_t hdrLen, size_t length) {
                     // QoS 2: respond with PUBREC (first step of the QoS 2 subscriber handshake)
                     _buffer[0] = (publishQos == MQTT_QOS1) ? MQTTPUBACK : MQTTPUBREC;
                     _buffer[1] = 2;
-                    _buffer[2] = (uint8_t)(msgId >> 8);
-                    _buffer[3] = (uint8_t)(msgId & 0xFF);
+                    _buffer[2] = static_cast<uint8_t>(msgId >> 8);
+                    _buffer[3] = static_cast<uint8_t>(msgId & 0xFF);
                     tryWrite(_buffer, 4);
                 }
             }
@@ -715,7 +715,7 @@ size_t PubSubClient::write(const uint8_t* buf, size_t size) {
 
 size_t PubSubClient::write_P(const uint8_t* buf, size_t size) {
     for (size_t i = 0; i < size; i++) {
-        if (appendBuffer((uint8_t)pgm_read_byte_near(buf + i)) == 0) return i;
+        if (appendBuffer(static_cast<uint8_t>(pgm_read_byte_near(buf + i))) == 0) return i;
     }
     return size;
 }
@@ -821,8 +821,8 @@ size_t PubSubClient::writeStringImpl(bool progmem, const char* string, size_t po
 
     size_t sLen = progmem ? strlen_P(string) : strlen(string);
     if ((pos + 2 + sLen <= _bufferSize) && (sLen <= 0xFFFF)) {
-        _buffer[pos++] = (uint8_t)(sLen >> 8);
-        _buffer[pos++] = (uint8_t)(sLen & 0xFF);
+        _buffer[pos++] = static_cast<uint8_t>(sLen >> 8);
+        _buffer[pos++] = static_cast<uint8_t>(sLen & 0xFF);
         if (progmem) {
             memcpy_P(_buffer + pos, string, sLen);
         } else {
@@ -859,8 +859,8 @@ inline size_t PubSubClient::writeString(const char* string, size_t pos) {
 size_t PubSubClient::writeNextMsgId(size_t pos) {
     if ((pos + 2) <= _bufferSize) {
         _nextMsgId = (++_nextMsgId == 0) ? 1 : _nextMsgId;  // increment msgId (must not be 0, so start at 1)
-        _buffer[pos++] = (uint8_t)(_nextMsgId >> 8);
-        _buffer[pos++] = (uint8_t)(_nextMsgId & 0xFF);
+        _buffer[pos++] = static_cast<uint8_t>(_nextMsgId >> 8);
+        _buffer[pos++] = static_cast<uint8_t>(_nextMsgId & 0xFF);
     } else {
         ERROR_PSC_PRINTF_P("writeNextMsgId(): buffer overrun (%zu) \n", pos + 2);
     }
